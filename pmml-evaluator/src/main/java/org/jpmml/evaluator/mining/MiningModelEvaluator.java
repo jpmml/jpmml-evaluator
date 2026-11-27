@@ -295,7 +295,7 @@ public class MiningModelEvaluator extends ModelEvaluator<MiningModel> implements
 		if(hasSoleTargetField()){
 			TargetField targetField = getSoleTargetField();
 
-			Value<V> value = SegmentationlUtil.aggregateValues(valueFactory, multipleModelMethod, missingPredictionTreatment, missingThreshold, null, segmentResults);
+			Value<V> value = SegmentationUtil.aggregateValues(valueFactory, multipleModelMethod, missingPredictionTreatment, missingThreshold, null, segmentResults);
 			if(value == null){
 				return TargetUtil.evaluateRegressionDefault(valueFactory, targetField);
 			}
@@ -321,7 +321,7 @@ public class MiningModelEvaluator extends ModelEvaluator<MiningModel> implements
 			for(int i = 0, max = targetFields.size(); i < max; i++){
 				TargetField targetField = targetFields.get(i);
 
-				Value<V> value = SegmentationlUtil.aggregateValues(valueFactory, multipleModelMethod, missingPredictionTreatment, missingThreshold, targetField, segmentResults);
+				Value<V> value = SegmentationUtil.aggregateValues(valueFactory, multipleModelMethod, missingPredictionTreatment, missingThreshold, targetField, segmentResults);
 				if(value == null){
 					results.putAll(TargetUtil.evaluateRegressionDefault(valueFactory, targetField));
 
@@ -503,7 +503,7 @@ public class MiningModelEvaluator extends ModelEvaluator<MiningModel> implements
 			case MAJORITY_VOTE:
 			case WEIGHTED_MAJORITY_VOTE:
 				{
-					ValueMap<Object, V> values = SegmentationlUtil.aggregateVotes(valueFactory, multipleModelMethod, missingPredictionTreatment, missingThreshold, null, segmentResults);
+					ValueMap<Object, V> values = SegmentationUtil.aggregateVotes(valueFactory, multipleModelMethod, missingPredictionTreatment, missingThreshold, null, segmentResults);
 					if(values == null){
 						return Collections.singletonMap(getSoleTargetName(), null);
 					}
@@ -1071,7 +1071,7 @@ public class MiningModelEvaluator extends ModelEvaluator<MiningModel> implements
 			case MAJORITY_VOTE:
 			case WEIGHTED_MAJORITY_VOTE:
 				{
-					values = SegmentationlUtil.aggregateVotes(valueFactory, multipleModelMethod, missingPredictionTreatment, missingThreshold, targetField, segmentResults);
+					values = SegmentationUtil.aggregateVotes(valueFactory, multipleModelMethod, missingPredictionTreatment, missingThreshold, targetField, segmentResults);
 					if(values == null){
 						return null;
 					}
@@ -1089,7 +1089,7 @@ public class MiningModelEvaluator extends ModelEvaluator<MiningModel> implements
 						throw new InvalidElementException(miningModel);
 					}
 
-					values = SegmentationlUtil.aggregateProbabilities(valueFactory, multipleModelMethod, missingPredictionTreatment, missingThreshold, targetCategories, targetField, segmentResults);
+					values = SegmentationUtil.aggregateProbabilities(valueFactory, multipleModelMethod, missingPredictionTreatment, missingThreshold, targetCategories, targetField, segmentResults);
 					if(values == null){
 						return null;
 					}

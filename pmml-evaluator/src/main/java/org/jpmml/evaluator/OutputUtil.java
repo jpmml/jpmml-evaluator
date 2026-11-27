@@ -45,7 +45,7 @@ import org.dmg.pmml.mining.MiningModel;
 import org.dmg.pmml.mining.Segmentation;
 import org.jpmml.evaluator.mining.MiningModelEvaluationContext;
 import org.jpmml.evaluator.mining.SegmentResult;
-import org.jpmml.evaluator.mining.SegmentationlUtil;
+import org.jpmml.evaluator.mining.SegmentationUtil;
 import org.jpmml.model.InvalidAttributeException;
 import org.jpmml.model.InvalidElementException;
 import org.jpmml.model.MisplacedAttributeException;
@@ -183,7 +183,7 @@ public class OutputUtil {
 
 									Segmentation segmentation = miningModel.requireSegmentation();
 
-									SegmentResult segmentResult = SegmentationlUtil.asSegmentResult(segmentation.requireMultipleModelMethod(), predictions);
+									SegmentResult segmentResult = SegmentationUtil.asSegmentResult(segmentation.requireMultipleModelMethod(), predictions);
 									if(segmentResult != null){
 										targetValue = segmentResult.getSoleTargetValue();
 
