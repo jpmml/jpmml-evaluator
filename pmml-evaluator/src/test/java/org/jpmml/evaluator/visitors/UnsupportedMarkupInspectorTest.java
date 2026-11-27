@@ -29,8 +29,8 @@ import org.jpmml.model.UnsupportedMarkupException;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 
 public class UnsupportedMarkupInspectorTest {
 
@@ -45,28 +45,22 @@ public class UnsupportedMarkupInspectorTest {
 
 		UnsupportedMarkupInspector inspector = new UnsupportedMarkupInspector();
 
-		try {
-			inspector.applyTo(pmml);
+		UnsupportedMarkupException firstException = assertThrows(UnsupportedMarkupException.class, () -> inspector.applyTo(pmml));
 
-			fail();
-		} catch(UnsupportedMarkupException ume){
-			List<UnsupportedMarkupException> exceptions = inspector.getExceptions();
+		List<UnsupportedMarkupException> exceptions = inspector.getExceptions();
 
-			assertEquals(2, exceptions.size());
-			assertEquals(0, exceptions.indexOf(ume));
+		assertEquals(2, exceptions.size());
+		assertEquals(0, exceptions.indexOf(firstException));
 
-			UnsupportedMarkupException exception = exceptions.get(0);
+		String message = firstException.getMessage();
 
-			String message = exception.getMessage();
+		assertTrue(message.contains("ClusteringModel@modelClass=distributionBased"));
 
-			assertTrue(message.contains("ClusteringModel@modelClass=distributionBased"));
+		UnsupportedMarkupException exception = exceptions.get(1);
 
-			exception = exceptions.get(1);
+		message = exception.getMessage();
 
-			message = exception.getMessage();
-
-			assertTrue(message.contains("CenterFields"));
-			assertTrue(message.contains(CustomCenterFields.class.getName()));
-		}
+		assertTrue(message.contains("CenterFields"));
+		assertTrue(message.contains(CustomCenterFields.class.getName()));
 	}
 }

@@ -32,6 +32,7 @@ import org.jpmml.evaluator.ModelEvaluatorTest;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.fail;
 
 public class TransformationDictionaryTest extends ModelEvaluatorTest {
@@ -170,31 +171,17 @@ public class TransformationDictionaryTest extends ModelEvaluatorTest {
 	public void evaluateRef() throws Exception {
 		Map<String, ?> arguments = createArguments("Value", 1);
 
-		try {
-			evaluate("Ref", arguments);
-
-			fail();
-		} catch(StackOverflowError soe){
-			// Ignored
-		}
+		assertThrows(StackOverflowError.class, () -> evaluate("Ref", arguments));
 
 		EvaluationContext.DERIVEDFIELD_GUARD_PROVIDER.set(new FieldNameSet());
 
 		try {
-			evaluate("Ref", arguments);
-		} catch(EvaluationException ee){
-			// Ignored
+			assertThrows(EvaluationException.class, () -> evaluate("Ref", arguments));
 		} finally {
 			EvaluationContext.DERIVEDFIELD_GUARD_PROVIDER.set(null);
-		} // End try
-
-		try {
-			evaluate("Ref", arguments);
-
-			fail();
-		} catch(StackOverflowError soe){
-			// Ignored
 		}
+
+		assertThrows(StackOverflowError.class, () -> evaluate("Ref", arguments));
 	}
 
 	@Test
@@ -206,13 +193,7 @@ public class TransformationDictionaryTest extends ModelEvaluatorTest {
 		try {
 			assertEquals(1d, evaluate("StageOne", arguments));
 
-			try {
-				evaluate("StageThree", arguments);
-
-				fail();
-			} catch(EvaluationException ee){
-				// Ignored
-			}
+			assertThrows(EvaluationException.class, () -> evaluate("StageThree", arguments));
 		} finally {
 			EvaluationContext.DERIVEDFIELD_GUARD_PROVIDER.set(null);
 		}
