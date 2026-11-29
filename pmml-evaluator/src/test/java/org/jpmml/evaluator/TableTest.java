@@ -24,6 +24,8 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.function.Function;
 
+import org.dmg.pmml.DataType;
+import org.dmg.pmml.OpType;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -213,7 +215,56 @@ public class TableTest {
 	}
 
 	@Test
-	public void blockIndicators(){
+	public void recall(){
+		Table table = new Table(Arrays.asList("A", "B", "C", "D", "E", "F", "G"), 100);
+
+		Table.Row row = table.createWriterRow(0);
+
+		for(int i = 1; i <= 100; i++){
+			row.put("A", String.valueOf(i));
+			row.put("B", Integer.valueOf(i));
+			row.put("C", Double.valueOf(i));
+			row.put("D", (i % 2 == 0) ? Integer.valueOf(i) : Double.valueOf(i));
+			row.put("E", FieldValueUtil.create(OpType.CONTINUOUS, DataType.INTEGER, i));
+			row.put("F", FieldValueUtil.create(OpType.CONTINUOUS, DataType.DOUBLE, i));
+			row.put("G", Boolean.valueOf(i % 2 == 0));
+
+			row.advance();
+		}
+
+		row.setOrigin(49);
+
+		assertEquals("49", row.getLagged("A", 1, Collections.emptyList()));
+		assertEquals(49, row.getLagged("B", 1, Collections.emptyList()));
+		assertEquals(49d, row.getLagged("C", 1, Collections.emptyList()));
+		assertEquals(49d, row.getLagged("D", 1, Collections.emptyList()));
+		assertEquals(FieldValueUtil.create(OpType.CONTINUOUS, DataType.INTEGER, 49), row.getLagged("E", 1, Collections.emptyList()));
+		assertEquals(FieldValueUtil.create(OpType.CONTINUOUS, DataType.DOUBLE, 49), row.getLagged("F", 1, Collections.emptyList()));
+
+		assertEquals("48", row.getLagged("A", 1, Collections.singletonList("G")));
+
+		assertEquals(1225d, row.getAggregated("A", "sum", 100, Collections.emptyList()));
+		assertEquals(1225d, row.getAggregated("B", "sum", 100, Collections.emptyList()));
+		assertEquals(1225d, row.getAggregated("C", "sum", 100, Collections.emptyList()));
+		assertEquals(1225d, row.getAggregated("D", "sum", 100, Collections.emptyList()));
+		assertEquals(1225d, row.getAggregated("E", "sum", 100, Collections.emptyList()));
+		assertEquals(1225d, row.getAggregated("F", "sum", 100, Collections.emptyList()));
+
+		assertEquals(49d, row.getAggregated("A", "max", 100, Collections.emptyList()));
+		assertEquals(49d, row.getAggregated("B", "max", 100, Collections.emptyList()));
+		assertEquals(49d, row.getAggregated("C", "max", 100, Collections.emptyList()));
+		assertEquals(49d, row.getAggregated("D", "max", 100, Collections.emptyList()));
+		assertEquals(49, row.getAggregated("E", "max", 100, Collections.emptyList()));
+		assertEquals(49d, row.getAggregated("F", "max", 100, Collections.emptyList()));
+
+		assertEquals(1d, row.getAggregated("D", "min", 100, Collections.emptyList()));
+
+		assertEquals(600d, row.getAggregated("A", "sum", 100, Collections.singletonList("G")));
+		assertEquals(600d, row.getAggregated("E", "sum", 100, Collections.singletonList("G")));
+	}
+
+	@Test
+	public void recallByBlock(){
 		Table table = new Table(Arrays.asList("A", "B", "C"), 100);
 
 		Table.Row row = table.createWriterRow(0);
