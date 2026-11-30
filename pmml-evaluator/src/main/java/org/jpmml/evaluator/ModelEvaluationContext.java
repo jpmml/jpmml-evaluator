@@ -239,7 +239,7 @@ public class ModelEvaluationContext extends EvaluationContext {
 				if(parent != null){
 					FieldValue value = parent.evaluateAggregated(aggregateKey);
 
-					return declareInternal(name, inheritOrPrepareInputValue(dataField, miningField, value));
+					return declareInternal(name, value);
 				} // End if
 
 				if(!(arguments instanceof AggregableMap)){

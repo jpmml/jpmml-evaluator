@@ -154,7 +154,7 @@ public class EvaluationContext {
 			return declareInternal(aggregateKey, (FieldValue)value);
 		}
 
-		value = prepare(aggregateKey.getName(), value);
+		value = FieldValueUtil.create(value);
 
 		return declareInternal(aggregateKey, (FieldValue)value);
 	}

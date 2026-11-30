@@ -42,6 +42,7 @@ import org.dmg.pmml.Expression;
 import org.dmg.pmml.FieldColumnPair;
 import org.dmg.pmml.FieldRef;
 import org.dmg.pmml.InlineTable;
+import org.dmg.pmml.Interval;
 import org.dmg.pmml.InvalidValueTreatmentMethod;
 import org.dmg.pmml.Lag;
 import org.dmg.pmml.MapValues;
@@ -676,6 +677,68 @@ public class ExpressionUtilTest {
 			.collect(new TableCollector());
 
 		assertEquals(Arrays.asList(null, 1, 3, 6, 9), resultsTable.getValues("lag"));
+	}
+
+	@Test
+	public void evaluateLagAggregate(){
+		Interval interval = new Interval(Interval.Closure.CLOSED_CLOSED, 1, 5);
+
+		DataField dataField = new DataField("x", OpType.CONTINUOUS, DataType.INTEGER)
+			.addIntervals(interval);
+
+		DataDictionary dataDictionary = new DataDictionary()
+			.addDataFields(dataField);
+
+		MiningSchema miningSchema = new MiningSchema()
+			.addMiningFields(new MiningField(dataField.requireName()));
+
+		Lag lag = new Lag(dataField.requireName())
+			.setN(2)
+			.setAggregate(Lag.Aggregate.AVG);
+
+		OutputField outputField = new OutputField("lag", OpType.CONTINUOUS, DataType.DOUBLE)
+			.setResultFeature(ResultFeature.TRANSFORMED_VALUE)
+			.setExpression(lag);
+
+		Output output = new Output()
+			.addOutputFields(outputField);
+
+		JavaModel javaModel = new JavaModel(MiningFunction.REGRESSION, miningSchema){
+
+			@Override
+			protected <V extends Number> Map<String, ?> evaluateRegression(ValueFactory<V> valueFactory, EvaluationContext context){
+				return Collections.singletonMap(null, null);
+			}
+		}
+			.setOutput(output);
+
+		PMML pmml = new PMML()
+			.setDataDictionary(dataDictionary)
+			.addModels(javaModel);
+
+		Evaluator evaluator = new ModelEvaluatorBuilder(pmml)
+			.build();
+
+		Table argumentsTable = new Table(Collections.singletonList(dataField.requireName()), 5);
+		argumentsTable.setValues(dataField.requireName(), Arrays.asList(1, 2, 3, 4, 5));
+
+		Table resultsTable = argumentsTable.stream()
+			.map(new EvaluatorFunction(evaluator))
+			.collect(new TableCollector());
+
+		// The range of averaged values [1, 3.5] falls fully inside the domain of input values
+		assertEquals(Arrays.asList(null, 1d, 1.5d, 2.5d, 3.5d), resultsTable.getValues(outputField.requireName()));
+
+		lag
+			.setN(3)
+			.setAggregate(Lag.Aggregate.SUM);
+
+		resultsTable = argumentsTable.stream()
+			.map(new EvaluatorFunction(evaluator))
+			.collect(new TableCollector());
+
+		// The range of summed values [1, 9] exceeds the domain of input values
+		assertEquals(Arrays.asList(null, 1d, 3d, 6d, 9d), resultsTable.getValues(outputField.requireName()));
 	}
 
 	@Test
