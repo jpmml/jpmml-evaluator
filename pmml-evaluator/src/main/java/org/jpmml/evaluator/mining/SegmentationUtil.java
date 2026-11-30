@@ -37,9 +37,9 @@ import org.jpmml.evaluator.ValueFactory;
 import org.jpmml.evaluator.ValueMap;
 import org.jpmml.evaluator.VoteAggregator;
 
-public class SegmentationlUtil {
+public class SegmentationUtil {
 
-	private SegmentationlUtil(){
+	private SegmentationUtil(){
 	}
 
 	static

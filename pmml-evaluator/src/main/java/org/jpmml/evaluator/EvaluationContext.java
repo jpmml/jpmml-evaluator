@@ -133,7 +133,7 @@ public class EvaluationContext {
 		return declareInternal(lagKey, (FieldValue)value);
 	}
 
-	public FieldValue evaluateAggregated(AggregateKey aggregateKey){
+	public FieldValue evaluateAggregated(AggregateLagKey aggregateKey){
 		FieldValueMap values = getValues();
 
 		FieldValue value = values.getOrDefault(aggregateKey, EvaluationContext.UNDECLARED_VALUE);
@@ -144,17 +144,17 @@ public class EvaluationContext {
 		return resolveAggregated(aggregateKey);
 	}
 
-	protected FieldValue resolveAggregated(AggregateKey aggregateKey){
+	protected FieldValue resolveAggregated(AggregateLagKey aggregateKey){
 		throw new MissingFieldException(aggregateKey.getName());
 	}
 
-	public FieldValue declareAggregated(AggregateKey aggregateKey, Object value){
+	public FieldValue declareAggregated(AggregateLagKey aggregateKey, Object value){
 
 		if(value instanceof FieldValue){
 			return declareInternal(aggregateKey, (FieldValue)value);
 		}
 
-		value = prepare(aggregateKey.getName(), value);
+		value = FieldValueUtil.create(value);
 
 		return declareInternal(aggregateKey, (FieldValue)value);
 	}
@@ -165,7 +165,7 @@ public class EvaluationContext {
 		// XXX: Fails to detect a situation where the name was already associated with a missing value (null)
 		FieldValue prevValue = values.putIfAbsent(key, value);
 		if(prevValue != null){
-			String name = (String)key;
+			String name = getFieldName(key);
 
 			throw new DuplicateFieldValueException(name);
 		}
@@ -197,6 +197,24 @@ public class EvaluationContext {
 		}
 
 		return this.warnings;
+	}
+
+	static
+	private String getFieldName(Object key){
+
+		if(key instanceof String){
+			return (String)key;
+		} else
+
+		if(key instanceof ExpressionKey){
+			ExpressionKey expressionKey = (ExpressionKey)key;
+
+			return expressionKey.getName();
+		} else
+
+		{
+			throw new IllegalArgumentException();
+		}
 	}
 
 	private static final FieldValue UNDECLARED_VALUE = new ScalarValue(DataType.DOUBLE, Double.NaN){

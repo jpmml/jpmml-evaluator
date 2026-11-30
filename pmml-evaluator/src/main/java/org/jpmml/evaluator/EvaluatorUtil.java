@@ -27,11 +27,16 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.ForkJoinTask;
+import java.util.function.Function;
 
 import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.ListMultimap;
 import com.google.common.collect.Multimaps;
+import org.codehaus.mojo.animal_sniffer.IgnoreJRERequirement;
 
 public class EvaluatorUtil {
 
@@ -199,5 +204,41 @@ public class EvaluatorUtil {
 		}
 
 		return groupedTable;
+	}
+
+	static
+	public Table evaluateAll(Evaluator evaluator, Table table){
+		return evaluateAll(evaluator, table, new TableCollector(), null);
+	}
+
+	/**
+	 * @param forkJoinPool The pool for parallel evaluation, or <code>null</code> for serial evaluation.
+	 */
+	@IgnoreJRERequirement
+	static
+	public Table evaluateAll(Evaluator evaluator, Table table, TableCollector tableCollector, ForkJoinPool forkJoinPool){
+		Function<Map<String, ?>, Object> function = new EvaluatorFunction(evaluator);
+
+		if(forkJoinPool != null){
+			Callable<Table> callable = new Callable<>(){
+
+				@Override
+				public Table call(){
+					return table.parallelStream()
+						.map(function)
+						.collect(tableCollector);
+				}
+			};
+
+			ForkJoinTask<Table> forkJoinTask = ForkJoinTask.adapt(callable);
+
+			return forkJoinPool.invoke(forkJoinTask);
+		} else
+
+		{
+			return table.stream()
+				.map(function)
+				.collect(tableCollector);
+		}
 	}
 }

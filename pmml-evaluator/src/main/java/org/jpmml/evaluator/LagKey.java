@@ -21,7 +21,7 @@ package org.jpmml.evaluator;
 import java.util.List;
 import java.util.Objects;
 
-class LagKey {
+class LagKey extends ExpressionKey {
 
 	private String name = null;
 
@@ -38,9 +38,8 @@ class LagKey {
 
 	@Override
 	public int hashCode(){
-		int result = 1;
+		int result = super.hashCode();
 
-		result += (31 * result) + getName().hashCode();
 		result += (31 * result) + getN();
 		result += (31 * result) + getBlockIndicatorFields().hashCode();
 
@@ -53,12 +52,13 @@ class LagKey {
 		if(object instanceof LagKey){
 			LagKey that = (LagKey)object;
 
-			return Objects.equals(this.getName(), that.getName()) && (this.getN() == that.getN()) && Objects.equals(this.getBlockIndicatorFields(), that.getBlockIndicatorFields());
+			return super.equals(that) && (this.getN() == that.getN()) && Objects.equals(this.getBlockIndicatorFields(), that.getBlockIndicatorFields());
 		}
 
 		return false;
 	}
 
+	@Override
 	public String getName(){
 		return this.name;
 	}

@@ -18,14 +18,12 @@
  */
 package org.jpmml.evaluator;
 
-import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 
 import com.google.common.collect.ArrayTable;
 import com.google.common.collect.Lists;
@@ -42,6 +40,7 @@ import org.dmg.pmml.Expression;
 import org.dmg.pmml.FieldColumnPair;
 import org.dmg.pmml.FieldRef;
 import org.dmg.pmml.InlineTable;
+import org.dmg.pmml.Interval;
 import org.dmg.pmml.InvalidValueTreatmentMethod;
 import org.dmg.pmml.Lag;
 import org.dmg.pmml.MapValues;
@@ -606,76 +605,85 @@ public class ExpressionUtilTest {
 
 		assertTrue((exception.getMessage()).contains(LaggableMap.class.getName()));
 
-		context.reset(true);
-
-		arguments = new AbstractLaggableMap<>(){
-
-			@Override
-			public Object getLagged(String key, int n, List<String> blockIndicatorKeys){
-				return -n;
-			}
-		};
-
-		context.setArguments(arguments);
-
-		assertEquals(-1, evaluate(lag, context));
-
-		lag.setN(3);
-
-		assertEquals(-3, evaluate(lag, context));
-
 		Table argumentsTable = new Table(Collections.singletonList("x"), 5);
 		argumentsTable.setValues("x", Arrays.asList(1, 2, 3, 4, 5));
 
-		Table resultsTable = argumentsTable.stream()
-			.map(new EvaluatorFunction(modelEvaluator))
-			.collect(new TableCollector());
+		Table resultsTable = EvaluatorUtil.evaluateAll(modelEvaluator, argumentsTable);
+
+		assertEquals(Arrays.asList(null, 1, 2, 3, 4), resultsTable.getValues("lag"));
+
+		lag.setN(3);
+
+		resultsTable = EvaluatorUtil.evaluateAll(modelEvaluator, argumentsTable);
 
 		assertEquals(Arrays.asList(null, null, null, 1, 2), resultsTable.getValues("lag"));
+	}
 
-		lag.setAggregate(Lag.Aggregate.SUM);
+	@Test
+	public void evaluateAggregateLag(){
+		Interval interval = new Interval(Interval.Closure.CLOSED_CLOSED, 1, 5);
 
-		context.reset(true);
+		DataField dataField = new DataField("x", OpType.CONTINUOUS, DataType.INTEGER)
+			.addIntervals(interval);
 
-		arguments = Collections.emptyMap();
+		DataDictionary dataDictionary = new DataDictionary()
+			.addDataFields(dataField);
 
+		MiningSchema miningSchema = new MiningSchema()
+			.addMiningFields(new MiningField(dataField.requireName()));
+
+		Lag lag = new Lag(dataField.requireName())
+			.setN(2)
+			.setAggregate(Lag.Aggregate.AVG);
+
+		OutputField outputField = new OutputField("lag", OpType.CONTINUOUS, DataType.DOUBLE)
+			.setResultFeature(ResultFeature.TRANSFORMED_VALUE)
+			.setExpression(lag);
+
+		Output output = new Output()
+			.addOutputFields(outputField);
+
+		JavaModel javaModel = new JavaModel(MiningFunction.REGRESSION, miningSchema){
+
+			@Override
+			protected <V extends Number> Map<String, ?> evaluateRegression(ValueFactory<V> valueFactory, EvaluationContext context){
+				return Collections.singletonMap(null, null);
+			}
+		}
+			.setOutput(output);
+
+		PMML pmml = new PMML()
+			.setDataDictionary(dataDictionary)
+			.addModels(javaModel);
+
+		ModelEvaluator<?> modelEvaluator = new ModelEvaluatorBuilder(pmml)
+			.build();
+
+		Map<String, Object> arguments = Collections.emptyMap();
+
+		ModelEvaluationContext context = modelEvaluator.createEvaluationContext();
 		context.setArguments(arguments);
 
-		exception = assertThrows(EvaluationException.class, () -> evaluate(lag, context));
+		EvaluationException exception = assertThrows(EvaluationException.class, () -> evaluate(lag, context));
 
 		assertTrue((exception.getMessage()).contains(AggregableMap.class.getName()));
 
-		context.reset(true);
+		Table argumentsTable = new Table(Collections.singletonList(dataField.requireName()), 5);
+		argumentsTable.setValues(dataField.requireName(), Arrays.asList(1, 2, 3, 4, 5));
 
-		arguments = new AbstractAggregableMap<>(){
+		Table resultsTable = EvaluatorUtil.evaluateAll(modelEvaluator, argumentsTable);
 
-			private List<Integer> values = Arrays.asList(1, 2, 3, 4, 5);
+		// The range of averaged values [1, 3.5] falls fully inside the domain of input values
+		assertEquals(Arrays.asList(null, 1d, 1.5d, 2.5d, 3.5d), resultsTable.getValues(outputField.requireName()));
 
+		lag
+			.setN(3)
+			.setAggregate(Lag.Aggregate.SUM);
 
-			@Override
-			public Object getAggregated(String key, String function, int n, List<String> blockIndicatorKeys){
-				List<Integer> windowValues = this.values.subList(this.values.size() - n, this.values.size());
+		resultsTable = EvaluatorUtil.evaluateAll(modelEvaluator, argumentsTable);
 
-				switch(function){
-					case "sum":
-						return windowValues.stream()
-							.mapToInt(Integer::intValue)
-							.sum();
-					default:
-						throw new IllegalArgumentException(function);
-				}
-			}
-		};
-
-		context.setArguments(arguments);
-
-		assertEquals((3 + 4 + 5), evaluate(lag, context));
-
-		resultsTable = argumentsTable.stream()
-			.map(new EvaluatorFunction(modelEvaluator))
-			.collect(new TableCollector());
-
-		assertEquals(Arrays.asList(null, 1, 3, 6, 9), resultsTable.getValues("lag"));
+		// The range of summed values [1, 9] exceeds the domain of input values
+		assertEquals(Arrays.asList(null, 1d, 3d, 6d, 9d), resultsTable.getValues(outputField.requireName()));
 	}
 
 	@Test
@@ -750,35 +758,5 @@ public class ExpressionUtilTest {
 		FieldValue result = ExpressionUtil.evaluate(expression, context);
 
 		return FieldValueUtil.getValue(result);
-	}
-
-	static
-	abstract
-	class AbstractLaggableMap<K, V> extends AbstractMap<K, V> implements LaggableMap<K, V> {
-
-		@Override
-		public V get(Object key){
-			throw new UnsupportedOperationException();
-		}
-
-		@Override
-		public Set<Map.Entry<K, V>> entrySet(){
-			throw new UnsupportedOperationException();
-		}
-	}
-
-	static
-	abstract
-	class AbstractAggregableMap<K, V> extends AbstractMap<K, V> implements AggregableMap<K, V> {
-
-		@Override
-		public V get(Object key){
-			throw new UnsupportedOperationException();
-		}
-
-		@Override
-		public Set<Map.Entry<K, V>> entrySet(){
-			throw new UnsupportedOperationException();
-		}
 	}
 }

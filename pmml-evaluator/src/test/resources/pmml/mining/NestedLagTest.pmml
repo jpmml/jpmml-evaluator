@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<PMML xmlns="http://www.dmg.org/PMML-4_4" version="4.4">
+	<Header/>
+	<DataDictionary>
+		<DataField name="x" optype="continuous" dataType="double"/>
+		<DataField name="y" optype="continuous" dataType="double"/>
+	</DataDictionary>
+	<MiningModel functionName="regression">
+		<MiningSchema>
+			<MiningField name="x"/>
+			<MiningField name="y" usageType="target"/>
+		</MiningSchema>
+		<Segmentation multipleModelMethod="modelChain">
+			<Segment id="1">
+				<True/>
+				<RegressionModel functionName="regression">
+					<MiningSchema>
+						<MiningField name="x"/>
+						<MiningField name="y" usageType="target"/>
+					</MiningSchema>
+					<LocalTransformations>
+						<DerivedField name="lag(x)" optype="continuous" dataType="double">
+							<Lag field="x"/>
+						</DerivedField>
+						<DerivedField name="sum(x)" optype="continuous" dataType="double">
+							<Lag field="x" n="2" aggregate="sum"/>
+						</DerivedField>
+					</LocalTransformations>
+					<RegressionTable intercept="0">
+						<NumericPredictor name="x" coefficient="1"/>
+						<NumericPredictor name="lag(x)" coefficient="10"/>
+						<NumericPredictor name="sum(x)" coefficient="100"/>
+					</RegressionTable>
+				</RegressionModel>
+			</Segment>
+		</Segmentation>
+	</MiningModel>
+</PMML>

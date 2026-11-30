@@ -42,6 +42,7 @@ import org.apache.commons.math3.stat.descriptive.rank.Median;
 import org.apache.commons.math3.stat.descriptive.summary.Product;
 import org.apache.commons.math3.stat.descriptive.summary.Sum;
 import org.codehaus.mojo.animal_sniffer.IgnoreJRERequirement;
+import org.dmg.pmml.DataType;
 
 public class Table {
 
@@ -167,7 +168,7 @@ public class Table {
 	/**
 	 * <p>
 	 * Creates a row that can advance till the end of the table, but not beyond it.
-	 * <p>
+	 * </p>
 	 *
 	 * @see Row#canAdvance()
 	 */
@@ -400,6 +401,18 @@ public class Table {
 	}
 
 	static
+	private Number toNumber(Object value){
+
+		if(value instanceof FieldValue){
+			FieldValue fieldValue = (FieldValue)value;
+
+			return fieldValue.asNumber();
+		}
+
+		return (Number)TypeUtil.parseOrCast(DataType.DOUBLE, value);
+	}
+
+	static
 	private UnivariateStatistic getStatistic(String function){
 
 		switch(function){
@@ -484,6 +497,19 @@ public class Table {
 			return null;
 		}
 
+		/**
+		 * <p>
+		 * Gets a lagged field value.
+		 * </p>
+		 *
+		 * <p>
+		 * The value is returned as is.
+		 * The caller should be ready to detect and handle missing and invalid result values.
+		 * </p>
+		 *
+		 * @see LaggableMap#getLagged(Object, int, List)
+		 * @see EvaluationContext#declareLagged(LagKey, Object)
+		 */
 		@Override
 		public Object getLagged(String key, int n, List<String> blockIndicatorKeys){
 			int origin = getOrigin();
@@ -524,6 +550,20 @@ public class Table {
 			return null;
 		}
 
+		/**
+		 * <p>
+		 * Gets an aggregate over windowed values.
+		 * </p>
+		 *
+		 * <p>
+		 * The values are aggregated as is, typically in double precision.
+		 * Prepare the table beforehand if it may contain missing or invalid values.
+		 * </p>
+		 *
+		 * @see AggregableMap#getAggregated(Object, String, int, List)
+		 * @see EvaluationContext#declareAggregated(AggregateLagKey, Object)
+		 * @see InputField#prepare(Table)
+		 */
 		@IgnoreJRERequirement
 		@Override
 		public Object getAggregated(String key, String function, int n, List<String> blockIndicatorKeys){
@@ -534,12 +574,12 @@ public class Table {
 				List<Number> windowValues;
 
 				if(blockIndicatorKeys.isEmpty()){
-					int fromIndex = Math.max((origin - n), 0);
-					int toIndex = origin;
+					int fromIndex = Math.min(Math.max((origin - n), 0), values.size());
+					int toIndex = Math.min(origin, values.size());
 
 					windowValues = (values.subList(fromIndex, toIndex)).stream()
 						.filter(value -> value != null)
-						.map(value -> TypeUtil.cast(Number.class, value))
+						.map(Table::toNumber)
 						.collect(Collectors.toList());
 				} else
 
@@ -557,7 +597,7 @@ public class Table {
 
 							Object value = Table.get(values, index);
 							if(value != null){
-								value = TypeUtil.cast(Number.class, value);
+								value = Table.toNumber(value);
 
 								windowValues.add((Number)value);
 							} // End if
