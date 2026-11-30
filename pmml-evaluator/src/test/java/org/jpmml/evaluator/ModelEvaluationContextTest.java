@@ -72,4 +72,28 @@ public class ModelEvaluationContextTest extends ModelEvaluatorTest {
 
 		assertEquals(FieldValues.MISSING_VALUE, context.evaluate("x"));
  	}
+
+	@Test
+	public void declareDuplicate() throws Exception {
+		ModelEvaluator<?> evaluator = createModelEvaluator(MissingPredictionTest.class);
+
+		ModelEvaluationContext context = evaluator.createEvaluationContext();
+		context.setArguments(Collections.emptyMap());
+
+		context.declare("x", 1d);
+
+		assertThrows(DuplicateFieldValueException.class, () -> context.declare("x", 2d));
+
+		LagKey lagKey = new LagKey("x", 1, Collections.emptyList());
+
+		context.declareLagged(lagKey, 1d);
+
+		assertThrows(DuplicateFieldValueException.class, () -> context.declareLagged(lagKey, 2d));
+
+		AggregateKey aggregateKey = new AggregateKey("x", "sum", 2, Collections.emptyList());
+
+		context.declareAggregated(aggregateKey, 1d);
+
+		assertThrows(DuplicateFieldValueException.class, () -> context.declareAggregated(aggregateKey, 2d));
+	}
 }

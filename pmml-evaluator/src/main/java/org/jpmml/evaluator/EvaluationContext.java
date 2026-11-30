@@ -165,7 +165,7 @@ public class EvaluationContext {
 		// XXX: Fails to detect a situation where the name was already associated with a missing value (null)
 		FieldValue prevValue = values.putIfAbsent(key, value);
 		if(prevValue != null){
-			String name = (String)key;
+			String name = getFieldName(key);
 
 			throw new DuplicateFieldValueException(name);
 		}
@@ -197,6 +197,30 @@ public class EvaluationContext {
 		}
 
 		return this.warnings;
+	}
+
+	static
+	private String getFieldName(Object key){
+
+		if(key instanceof String){
+			return (String)key;
+		} else
+
+		if(key instanceof LagKey){
+			LagKey lagKey = (LagKey)key;
+
+			return lagKey.getName();
+		} else
+
+		if(key instanceof AggregateKey){
+			AggregateKey aggregateKey = (AggregateKey)key;
+
+			return aggregateKey.getName();
+		} else
+
+		{
+			throw new IllegalArgumentException();
+		}
 	}
 
 	private static final FieldValue UNDECLARED_VALUE = new ScalarValue(DataType.DOUBLE, Double.NaN){
