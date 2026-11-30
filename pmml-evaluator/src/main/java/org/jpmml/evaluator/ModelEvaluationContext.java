@@ -182,7 +182,7 @@ public class ModelEvaluationContext extends EvaluationContext {
 				if(parent != null){
 					FieldValue value = parent.evaluateLagged(lagKey);
 
-					return declareInternal(name, inheritOrPrepareInputValue(dataField, miningField, value));
+					return declareInternal(lagKey, inheritOrPrepareInputValue(dataField, miningField, value));
 				} // End if
 
 				if(!(arguments instanceof LaggableMap)){
@@ -239,7 +239,7 @@ public class ModelEvaluationContext extends EvaluationContext {
 				if(parent != null){
 					FieldValue value = parent.evaluateAggregated(aggregateKey);
 
-					return declareInternal(name, value);
+					return declareInternal(aggregateKey, value);
 				} // End if
 
 				if(!(arguments instanceof AggregableMap)){
