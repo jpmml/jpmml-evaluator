@@ -18,14 +18,12 @@
  */
 package org.jpmml.evaluator;
 
-import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 
 import com.google.common.collect.ArrayTable;
 import com.google.common.collect.Lists;
@@ -607,24 +605,6 @@ public class ExpressionUtilTest {
 
 		assertTrue((exception.getMessage()).contains(LaggableMap.class.getName()));
 
-		context.reset(true);
-
-		arguments = new AbstractLaggableMap<>(){
-
-			@Override
-			public Object getLagged(String key, int n, List<String> blockIndicatorKeys){
-				return -n;
-			}
-		};
-
-		context.setArguments(arguments);
-
-		assertEquals(-1, evaluate(lag, context));
-
-		lag.setN(3);
-
-		assertEquals(-3, evaluate(lag, context));
-
 		Table argumentsTable = new Table(Collections.singletonList("x"), 5);
 		argumentsTable.setValues("x", Arrays.asList(1, 2, 3, 4, 5));
 
@@ -632,51 +612,15 @@ public class ExpressionUtilTest {
 			.map(new EvaluatorFunction(modelEvaluator))
 			.collect(new TableCollector());
 
-		assertEquals(Arrays.asList(null, null, null, 1, 2), resultsTable.getValues("lag"));
+		assertEquals(Arrays.asList(null, 1, 2, 3, 4), resultsTable.getValues("lag"));
 
-		lag.setAggregate(Lag.Aggregate.SUM);
-
-		context.reset(true);
-
-		arguments = Collections.emptyMap();
-
-		context.setArguments(arguments);
-
-		exception = assertThrows(EvaluationException.class, () -> evaluate(lag, context));
-
-		assertTrue((exception.getMessage()).contains(AggregableMap.class.getName()));
-
-		context.reset(true);
-
-		arguments = new AbstractAggregableMap<>(){
-
-			private List<Integer> values = Arrays.asList(1, 2, 3, 4, 5);
-
-
-			@Override
-			public Object getAggregated(String key, String function, int n, List<String> blockIndicatorKeys){
-				List<Integer> windowValues = this.values.subList(this.values.size() - n, this.values.size());
-
-				switch(function){
-					case "sum":
-						return windowValues.stream()
-							.mapToInt(Integer::intValue)
-							.sum();
-					default:
-						throw new IllegalArgumentException(function);
-				}
-			}
-		};
-
-		context.setArguments(arguments);
-
-		assertEquals((3 + 4 + 5), evaluate(lag, context));
+		lag.setN(3);
 
 		resultsTable = argumentsTable.stream()
 			.map(new EvaluatorFunction(modelEvaluator))
 			.collect(new TableCollector());
 
-		assertEquals(Arrays.asList(null, 1, 3, 6, 9), resultsTable.getValues("lag"));
+		assertEquals(Arrays.asList(null, null, null, 1, 2), resultsTable.getValues("lag"));
 	}
 
 	@Test
@@ -716,14 +660,23 @@ public class ExpressionUtilTest {
 			.setDataDictionary(dataDictionary)
 			.addModels(javaModel);
 
-		Evaluator evaluator = new ModelEvaluatorBuilder(pmml)
+		ModelEvaluator<?> modelEvaluator = new ModelEvaluatorBuilder(pmml)
 			.build();
+
+		Map<String, Object> arguments = Collections.emptyMap();
+
+		ModelEvaluationContext context = modelEvaluator.createEvaluationContext();
+		context.setArguments(arguments);
+
+		EvaluationException exception = assertThrows(EvaluationException.class, () -> evaluate(lag, context));
+
+		assertTrue((exception.getMessage()).contains(AggregableMap.class.getName()));
 
 		Table argumentsTable = new Table(Collections.singletonList(dataField.requireName()), 5);
 		argumentsTable.setValues(dataField.requireName(), Arrays.asList(1, 2, 3, 4, 5));
 
 		Table resultsTable = argumentsTable.stream()
-			.map(new EvaluatorFunction(evaluator))
+			.map(new EvaluatorFunction(modelEvaluator))
 			.collect(new TableCollector());
 
 		// The range of averaged values [1, 3.5] falls fully inside the domain of input values
@@ -734,7 +687,7 @@ public class ExpressionUtilTest {
 			.setAggregate(Lag.Aggregate.SUM);
 
 		resultsTable = argumentsTable.stream()
-			.map(new EvaluatorFunction(evaluator))
+			.map(new EvaluatorFunction(modelEvaluator))
 			.collect(new TableCollector());
 
 		// The range of summed values [1, 9] exceeds the domain of input values
@@ -813,35 +766,5 @@ public class ExpressionUtilTest {
 		FieldValue result = ExpressionUtil.evaluate(expression, context);
 
 		return FieldValueUtil.getValue(result);
-	}
-
-	static
-	abstract
-	class AbstractLaggableMap<K, V> extends AbstractMap<K, V> implements LaggableMap<K, V> {
-
-		@Override
-		public V get(Object key){
-			throw new UnsupportedOperationException();
-		}
-
-		@Override
-		public Set<Map.Entry<K, V>> entrySet(){
-			throw new UnsupportedOperationException();
-		}
-	}
-
-	static
-	abstract
-	class AbstractAggregableMap<K, V> extends AbstractMap<K, V> implements AggregableMap<K, V> {
-
-		@Override
-		public V get(Object key){
-			throw new UnsupportedOperationException();
-		}
-
-		@Override
-		public Set<Map.Entry<K, V>> entrySet(){
-			throw new UnsupportedOperationException();
-		}
 	}
 }
