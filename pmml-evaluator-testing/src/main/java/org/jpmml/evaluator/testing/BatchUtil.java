@@ -32,13 +32,11 @@ import com.google.common.base.Equivalence;
 import com.google.common.collect.MapDifference;
 import com.google.common.collect.Maps;
 import org.jpmml.evaluator.Evaluator;
-import org.jpmml.evaluator.EvaluatorFunction;
 import org.jpmml.evaluator.EvaluatorUtil;
 import org.jpmml.evaluator.HasGroupFields;
 import org.jpmml.evaluator.OutputField;
 import org.jpmml.evaluator.ResultField;
 import org.jpmml.evaluator.Table;
-import org.jpmml.evaluator.TableCollector;
 import org.jpmml.evaluator.TargetField;
 
 public class BatchUtil {
@@ -72,9 +70,7 @@ public class BatchUtil {
 
 		Equivalence<Object> equivalence = batch.getEquivalence();
 
-		Table actualOutput = input.stream()
-			.map(new EvaluatorFunction(evaluator))
-			.collect(new TableCollector());
+		Table actualOutput = EvaluatorUtil.evaluateAll(evaluator, input);
 
 		if(expectedOutput.getNumberOfRows() != actualOutput.getNumberOfRows()){
 			throw new IllegalArgumentException("Expected the same number of output data rows, got " + expectedOutput.getNumberOfRows() + " expected output data rows and " + actualOutput.getNumberOfRows() + " actual output data rows");

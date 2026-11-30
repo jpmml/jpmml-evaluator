@@ -608,17 +608,13 @@ public class ExpressionUtilTest {
 		Table argumentsTable = new Table(Collections.singletonList("x"), 5);
 		argumentsTable.setValues("x", Arrays.asList(1, 2, 3, 4, 5));
 
-		Table resultsTable = argumentsTable.stream()
-			.map(new EvaluatorFunction(modelEvaluator))
-			.collect(new TableCollector());
+		Table resultsTable = EvaluatorUtil.evaluateAll(modelEvaluator, argumentsTable);
 
 		assertEquals(Arrays.asList(null, 1, 2, 3, 4), resultsTable.getValues("lag"));
 
 		lag.setN(3);
 
-		resultsTable = argumentsTable.stream()
-			.map(new EvaluatorFunction(modelEvaluator))
-			.collect(new TableCollector());
+		resultsTable = EvaluatorUtil.evaluateAll(modelEvaluator, argumentsTable);
 
 		assertEquals(Arrays.asList(null, null, null, 1, 2), resultsTable.getValues("lag"));
 	}
@@ -675,9 +671,7 @@ public class ExpressionUtilTest {
 		Table argumentsTable = new Table(Collections.singletonList(dataField.requireName()), 5);
 		argumentsTable.setValues(dataField.requireName(), Arrays.asList(1, 2, 3, 4, 5));
 
-		Table resultsTable = argumentsTable.stream()
-			.map(new EvaluatorFunction(modelEvaluator))
-			.collect(new TableCollector());
+		Table resultsTable = EvaluatorUtil.evaluateAll(modelEvaluator, argumentsTable);
 
 		// The range of averaged values [1, 3.5] falls fully inside the domain of input values
 		assertEquals(Arrays.asList(null, 1d, 1.5d, 2.5d, 3.5d), resultsTable.getValues(outputField.requireName()));
@@ -686,9 +680,7 @@ public class ExpressionUtilTest {
 			.setN(3)
 			.setAggregate(Lag.Aggregate.SUM);
 
-		resultsTable = argumentsTable.stream()
-			.map(new EvaluatorFunction(modelEvaluator))
-			.collect(new TableCollector());
+		resultsTable = EvaluatorUtil.evaluateAll(modelEvaluator, argumentsTable);
 
 		// The range of summed values [1, 9] exceeds the domain of input values
 		assertEquals(Arrays.asList(null, 1d, 3d, 6d, 9d), resultsTable.getValues(outputField.requireName()));
