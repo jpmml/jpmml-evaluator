@@ -206,10 +206,10 @@ public class EvaluationContext {
 			return (String)key;
 		} else
 
-		if(key instanceof LagKey){
-			LagKey lagKey = (LagKey)key;
+		if(key instanceof ExpressionKey){
+			ExpressionKey expressionKey = (ExpressionKey)key;
 
-			return lagKey.getName();
+			return expressionKey.getName();
 		} else
 
 		{
