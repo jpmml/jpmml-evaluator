@@ -208,7 +208,7 @@ public class ModelEvaluationContext extends EvaluationContext {
 	}
 
 	@Override
-	protected FieldValue resolveAggregated(AggregateKey aggregateKey){
+	protected FieldValue resolveAggregated(AggregateLagKey aggregateKey){
 		ModelEvaluator<?> modelEvaluator = getModelEvaluator();
 
 		MiningModelEvaluationContext parent = getParent();

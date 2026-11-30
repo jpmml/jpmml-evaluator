@@ -133,7 +133,7 @@ public class EvaluationContext {
 		return declareInternal(lagKey, (FieldValue)value);
 	}
 
-	public FieldValue evaluateAggregated(AggregateKey aggregateKey){
+	public FieldValue evaluateAggregated(AggregateLagKey aggregateKey){
 		FieldValueMap values = getValues();
 
 		FieldValue value = values.getOrDefault(aggregateKey, EvaluationContext.UNDECLARED_VALUE);
@@ -144,11 +144,11 @@ public class EvaluationContext {
 		return resolveAggregated(aggregateKey);
 	}
 
-	protected FieldValue resolveAggregated(AggregateKey aggregateKey){
+	protected FieldValue resolveAggregated(AggregateLagKey aggregateKey){
 		throw new MissingFieldException(aggregateKey.getName());
 	}
 
-	public FieldValue declareAggregated(AggregateKey aggregateKey, Object value){
+	public FieldValue declareAggregated(AggregateLagKey aggregateKey, Object value){
 
 		if(value instanceof FieldValue){
 			return declareInternal(aggregateKey, (FieldValue)value);
@@ -210,12 +210,6 @@ public class EvaluationContext {
 			LagKey lagKey = (LagKey)key;
 
 			return lagKey.getName();
-		} else
-
-		if(key instanceof AggregateKey){
-			AggregateKey aggregateKey = (AggregateKey)key;
-
-			return aggregateKey.getName();
 		} else
 
 		{

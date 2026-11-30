@@ -53,7 +53,9 @@ class LagKey {
 		if(object instanceof LagKey){
 			LagKey that = (LagKey)object;
 
-			return Objects.equals(this.getName(), that.getName()) && (this.getN() == that.getN()) && Objects.equals(this.getBlockIndicatorFields(), that.getBlockIndicatorFields());
+			if(Objects.equals(this.getClass(), that.getClass())){
+				return Objects.equals(this.getName(), that.getName()) && (this.getN() == that.getN()) && Objects.equals(this.getBlockIndicatorFields(), that.getBlockIndicatorFields());
+			}
 		}
 
 		return false;

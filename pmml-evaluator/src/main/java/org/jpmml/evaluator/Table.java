@@ -561,7 +561,7 @@ public class Table {
 		 * </p>
 		 *
 		 * @see AggregableMap#getAggregated(Object, String, int, List)
-		 * @see EvaluationContext#declareAggregated(AggregateKey, Object)
+		 * @see EvaluationContext#declareAggregated(AggregateLagKey, Object)
 		 * @see InputField#prepare(Table)
 		 */
 		@IgnoreJRERequirement

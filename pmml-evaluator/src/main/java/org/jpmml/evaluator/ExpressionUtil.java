@@ -589,7 +589,7 @@ public class ExpressionUtil {
 			case PRODUCT:
 			case SUM:
 			case STDDEV:
-				return context.evaluateAggregated(new AggregateKey(lag.requireField(), aggregate.value(), n, blockIndicatorFields));
+				return context.evaluateAggregated(new AggregateLagKey(lag.requireField(), aggregate.value(), n, blockIndicatorFields));
 			default:
 				throw new UnsupportedAttributeException(lag, aggregate);
 		}

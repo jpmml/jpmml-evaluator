@@ -620,7 +620,7 @@ public class ExpressionUtilTest {
 	}
 
 	@Test
-	public void evaluateLagAggregate(){
+	public void evaluateAggregateLag(){
 		Interval interval = new Interval(Interval.Closure.CLOSED_CLOSED, 1, 5);
 
 		DataField dataField = new DataField("x", OpType.CONTINUOUS, DataType.INTEGER)

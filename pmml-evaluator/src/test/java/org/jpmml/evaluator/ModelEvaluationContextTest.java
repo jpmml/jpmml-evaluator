@@ -90,7 +90,7 @@ public class ModelEvaluationContextTest extends ModelEvaluatorTest {
 
 		assertThrows(DuplicateFieldValueException.class, () -> context.declareLagged(lagKey, 2d));
 
-		AggregateKey aggregateKey = new AggregateKey("x", "sum", 2, Collections.emptyList());
+		AggregateLagKey aggregateKey = new AggregateLagKey("x", "sum", 2, Collections.emptyList());
 
 		context.declareAggregated(aggregateKey, 1d);
 
