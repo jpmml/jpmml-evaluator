@@ -574,8 +574,8 @@ public class Table {
 				List<Number> windowValues;
 
 				if(blockIndicatorKeys.isEmpty()){
-					int fromIndex = Math.max((origin - n), 0);
-					int toIndex = origin;
+					int fromIndex = Math.min(Math.max((origin - n), 0), values.size());
+					int toIndex = Math.min(origin, values.size());
 
 					windowValues = (values.subList(fromIndex, toIndex)).stream()
 						.filter(value -> value != null)

@@ -264,6 +264,38 @@ public class TableTest {
 	}
 
 	@Test
+	public void recallRagged(){
+		Table table = new Table(Arrays.asList("A", "B"), 10);
+
+		Table.Row row = table.createWriterRow(0);
+
+		for(int i = 1; i <= 10; i++){
+
+			if(i <= 5){
+				row.put("A", i);
+			}
+
+			row.put("B", i);
+
+			row.advance();
+		}
+
+		assertEquals(5, (table.getValues("A")).size());
+		assertEquals(10, (table.getValues("B")).size());
+
+		row.setOrigin(6);
+
+		assertEquals(5, row.getLagged("A", 2, Collections.emptyList()));
+		assertEquals(15d, row.getAggregated("A", "sum", 6, Collections.emptyList()));
+
+		row.setOrigin(9);
+
+		assertNull(row.getLagged("A", 1, Collections.emptyList()));
+		assertEquals(5d, row.getAggregated("A", "sum", 5, Collections.emptyList()));
+		assertNull(row.getAggregated("A", "sum", 3, Collections.emptyList()));
+	}
+
+	@Test
 	public void recallByBlock(){
 		Table table = new Table(Arrays.asList("A", "B", "C"), 100);
 
